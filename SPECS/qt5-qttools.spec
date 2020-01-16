@@ -6,7 +6,7 @@
 Summary: Qt5 - QtTool components
 Name:    qt5-qttools
 Version: 5.11.1
-Release: 9%{?dist}
+Release: 9%{?dist}.0.1
 
 License: LGPLv3 or LGPLv2
 Url:     http://www.qt.io
