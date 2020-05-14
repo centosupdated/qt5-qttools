@@ -5,7 +5,7 @@
 Summary: Qt5 - QtTool components
 Name:    qt5-qttools
 Version: 5.12.5
-Release: 1%{?dist}.0.1
+Release: 2%{?dist}
 
 License: LGPLv3 or LGPLv2
 Url:     http://www.qt.io
@@ -500,6 +500,10 @@ fi
 %endif
 
 %changelog
+* Tue May 12 2020 Jan Grulich <jgrulich@redhat.com> - 5.12.5-2
+- Rebuild (LLVM-10)
+  Resolves: bz#1832857
+
 * Thu Nov 07 2019 Jan Grulich <jgrulich@redhat.com> - 5.12.5-1
 - 5.12.5
   Resolves: bz#1733152
