@@ -4,8 +4,8 @@
 
 Summary: Qt5 - QtTool components
 Name:    qt5-qttools
-Version: 5.12.5
-Release: 2%{?dist}
+Version: 5.15.2
+Release: 3%{?dist}
 
 License: LGPLv3 or LGPLv2
 Url:     http://www.qt.io
@@ -14,12 +14,14 @@ Source0: https://download.qt.io/official_releases/qt/%{majmin}/%{version}/submod
 
 # help lrelease/lupdate use/prefer qmake-qt5
 # https://bugzilla.redhat.com/show_bug.cgi?id=1009893
-Patch2: qttools-opensource-src-5.5.0-qmake-qt5.patch
+Patch2: qttools-opensource-src-5.13.2-runqttools-with-qt5-suffix.patch
 
 # 32-bit MIPS needs explicit -latomic
 Patch4: qttools-opensource-src-5.7-add-libatomic.patch
 
-Patch5: qttools-find-clang.patch
+# Link against libclang-cpp.so
+# https://fedoraproject.org/wiki/Changes/Stop-Shipping-Individual-Component-Libraries-In-clang-lib-Package
+Patch5: 0001-Link-against-libclang-cpp.so-instead-of-the-clang-co.patch
 
 ## upstream patches
 %if 0%{?build_tests}
@@ -40,13 +42,12 @@ BuildRequires: /usr/bin/file
 BuildRequires: qt5-rpm-macros >= %{version}
 BuildRequires: qt5-qtbase-private-devel
 BuildRequires: qt5-qtbase-static >= %{version}
+BuildRequires: qt5-qtdeclarative-static >= %{version}
+BuildRequires: pkgconfig(Qt5Qml)
 # libQt5DBus.so.5(Qt_5_PRIVATE_API)
 %{?_qt5:Requires: %{_qt5}%{?_isa} = %{_qt5_version}}
 # for qdoc
-BuildRequires: clang
-BuildRequires: clang-devel
-BuildRequires: qt5-qtdeclarative-static >= %{version}
-BuildRequires: pkgconfig(Qt5Qml)
+BuildRequires: clang-devel llvm-devel
 
 Requires: %{name}-common = %{version}-%{release}
 
@@ -176,13 +177,11 @@ Requires: %{name}%{?_isa} = %{version}-%{release}
 
 %prep
 %setup -q -n %{qt_module}-everywhere-src-%{version}
-%patch2 -p1 -b .qmake-qt5
+%patch2 -p1 -b ..runqttools-with-qt5-suffix.patch
 %ifarch %{mips32}
 %patch4 -p1 -b .libatomic
 %endif
-%ifarch x86_64 ppc64 ppc64le s390x aarch64
-%patch5 -p1 -b .qttools-find-clang
-%endif
+%patch5 -p1 -b .libclang-cpp
 
 %if 0%{?build_tests}
 %patch100 -p1 -b .fix-data-files-path-for-tests
@@ -238,7 +237,7 @@ mkdir %{buildroot}%{_bindir}
 pushd %{buildroot}%{_qt5_bindir}
 for i in * ; do
   case "${i}" in
-   assistant|designer|lconvert|linguist|lrelease|lupdate|pixeltool|qcollectiongenerator|qdbus|qdbusviewer|qhelpconverter|qhelpgenerator|qtplugininfo|qtattributionsscanner)
+    assistant|designer|lconvert|linguist|lrelease|lupdate|lprodump|pixeltool|qcollectiongenerator|qdbus|qdbusviewer|qhelpconverter|qhelpgenerator|qtplugininfo|qtattributionsscanner)
       ln -v  ${i} %{buildroot}%{_bindir}/${i}-qt5
       ln -sv ${i} ${i}-qt5
       ;;
@@ -313,6 +312,7 @@ popd
 %ldconfig_scriptlets libs-designercomponents
 %files  libs-designercomponents
 %{_qt5_libdir}/libQt5DesignerComponents.so.5*
+%{_qt5_libdir}/cmake/Qt5DesignerComponents/Qt5DesignerComponentsConfig*.cmake
 
 %ldconfig_scriptlets libs-help
 %files  libs-help
@@ -415,9 +415,11 @@ fi
 %{_bindir}/lconvert*
 %{_bindir}/lrelease*
 %{_bindir}/lupdate*
+%{_bindir}/lprodump*
 %{_qt5_bindir}/lconvert*
 %{_qt5_bindir}/lrelease*
 %{_qt5_bindir}/lupdate*
+%{_qt5_bindir}/lprodump*
 # cmake config
 %dir %{_qt5_libdir}/cmake/Qt5LinguistTools/
 %{_qt5_libdir}/cmake/Qt5LinguistTools/Qt5LinguistToolsConfig*.cmake
@@ -447,13 +449,13 @@ fi
 %files devel
 %{_bindir}/pixeltool*
 %{_bindir}/qcollectiongenerator*
-#%{_bindir}/qhelpconverter*
+#{_bindir}/qhelpconverter*
 %{_bindir}/qtdiag*
 %{_bindir}/qtplugininfo*
 %{_qt5_bindir}/pixeltool*
 %{_qt5_bindir}/qtdiag*
 %{_qt5_bindir}/qcollectiongenerator*
-#%{_qt5_bindir}/qhelpconverter*
+#{_qt5_bindir}/qhelpconverter*
 %{_qt5_bindir}/qtplugininfo*
 %{_qt5_headerdir}/QtDesigner/
 %{_qt5_headerdir}/QtDesignerComponents/
@@ -478,6 +480,9 @@ fi
 %{_qt5_archdatadir}/mkspecs/modules/qt_lib_help.pri
 %{_qt5_archdatadir}/mkspecs/modules/qt_lib_help_private.pri
 %{_qt5_archdatadir}/mkspecs/modules/qt_lib_uiplugin.pri
+# putting these here for now, new stuff in 5.14, review for accuracy -- rdieter
+%{_qt5_libdir}/cmake/Qt5AttributionsScannerTools/
+%{_qt5_libdir}/cmake/Qt5DocTools/
 
 %files static
 %{_qt5_headerdir}/QtUiTools/
@@ -500,6 +505,18 @@ fi
 %endif
 
 %changelog
+* Fri Jun 25 2021 Jan Grulich <jgrulich@redhat.com> - 5.15.2-3
+- Rebuild (LLVM-12)
+  Resolves: bz#1930043
+
+* Wed Apr 28 2021 Jan Grulich <jgrulich@redhat.com> - 5.15.2-2
+- Rebuild (binutils)
+  Resolves: bz#1930043
+
+* Wed Mar 31 2021 Jan Grulich <jgrulich@redhat.com> - 5.15.2-1
+- 5.15.2
+  Resolves: bz#1930043
+
 * Tue May 12 2020 Jan Grulich <jgrulich@redhat.com> - 5.12.5-2
 - Rebuild (LLVM-10)
   Resolves: bz#1832857
