@@ -11,13 +11,13 @@
 
 Summary: Qt5 - QtTool components
 Name:    qt5-qttools
-Version: 5.15.2
-Release: 11%{?dist}
+Version: 5.15.3
+Release: 3%{?dist}
 
 License: LGPLv3 or LGPLv2
 Url:     http://www.qt.io
 %global majmin %(echo %{version} | cut -d. -f1-2)
-Source0: https://download.qt.io/official_releases/qt/%{majmin}/%{version}/submodules/%{qt_module}-everywhere-src-%{version}.tar.xz
+Source0: https://download.qt.io/official_releases/qt/%{majmin}/%{version}/submodules/%{qt_module}-everywhere-opensource-src-%{version}.tar.xz
 
 # help lrelease/lupdate use/prefer qmake-qt5
 # https://bugzilla.redhat.com/show_bug.cgi?id=1009893
@@ -29,6 +29,10 @@ Patch4: qttools-opensource-src-5.7-add-libatomic.patch
 # Link against libclang-cpp.so
 # https://fedoraproject.org/wiki/Changes/Stop-Shipping-Individual-Component-Libraries-In-clang-lib-Package
 Patch5: 0001-Link-against-libclang-cpp.so-instead-of-the-clang-co.patch
+
+%if 0%{?build_tests}
+Patch100: qttools-fix-data-files-path-for-tests.patch
+%endif
 
 ## upstream patches
 
@@ -188,6 +192,9 @@ Requires: %{name}%{?_isa} = %{version}-%{release}
 %endif
 %patch5 -p1 -b .libclang-cpp
 
+%if 0%{?build_tests}
+%patch100 -p1 -b .fix-data-files-path-for-tests
+%endif
 
 %build
 %{qmake_qt5} \
@@ -203,7 +210,18 @@ Requires: %{name}%{?_isa} = %{version}-%{release}
 make install INSTALL_ROOT=%{buildroot}
 
 %if 0%{?build_tests}
-%qt5_install_tests
+# FIXME: qttools is special case and we cannot use qt5_install_tests macro as
+# it skips many data files used by qttools unit tests
+#qt5_install_tests
+mkdir -p %{buildroot}%{_qt5_libdir}/qt5
+find ./tests -not -path '*/\.*' -type d | while read LINE
+do
+    mkdir -p "%{buildroot}%{_qt5_libdir}/qt5/$LINE"
+done
+find ./tests -not -path '*/\.*' -not -name 'uic_wrapper.sh' -not -name 'Makefile' -not -name 'target_wrapper.sh' -type f | while read LINE
+do
+    cp -r --parents "$LINE" %{buildroot}%{_qt5_libdir}/qt5/
+done
 %endif
 
 # Add desktop files, --vendor=... helps avoid possible conflicts with qt3/qt4
@@ -501,6 +519,18 @@ fi
 %endif
 
 %changelog
+* Thu May 19 2022 Jan Grulich <jgrulich@redhat.com> - 5.15.3-3
+- Rebuild (LLVM-14)
+  Resolves: bz#2061054
+
+* Wed Apr 20 2022 Jan Grulich <jgrulich@redhat.com> - 5.15.3-2
+- Fix unit tests used by gating
+  Resolves: bz#2061370
+
+* Mon Mar 28 2022 Jan Grulich <jgrulich@redhat.com> - 5.15.3-1
+- 5.15.3
+  Resolves: bz#2061370
+
 * Fri Dec 17 2021 Jan Grulich <jgrulich@redhat.com> - 5.15.2-11
 - Rebuild (LLVM13)
   Resolves: bz#2001129
