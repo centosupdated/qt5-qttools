@@ -4,13 +4,13 @@
 
 Summary: Qt5 - QtTool components
 Name:    qt5-qttools
-Version: 5.15.2
-Release: 4%{?dist}
+Version: 5.15.3
+Release: 2%{?dist}
 
 License: LGPLv3 or LGPLv2
 Url:     http://www.qt.io
 %global majmin %(echo %{version} | cut -d. -f1-2)
-Source0: https://download.qt.io/official_releases/qt/%{majmin}/%{version}/submodules/%{qt_module}-everywhere-src-%{version}.tar.xz
+Source0: https://download.qt.io/official_releases/qt/%{majmin}/%{version}/submodules/%{qt_module}-everywhere-opensource-src-%{version}.tar.xz
 
 # help lrelease/lupdate use/prefer qmake-qt5
 # https://bugzilla.redhat.com/show_bug.cgi?id=1009893
@@ -505,6 +505,14 @@ fi
 %endif
 
 %changelog
+* Mon Jun 20 2022 Jan Grulich <jgrulich@redhat.com> - 5.15.3-2
+- Rebuild (LLVM-14)
+  Resolves: bz#2064527
+
+* Mon Mar 28 2022 Jan Grulich <jgrulich@redhat.com> - 5.15.3-1
+- 5.15.3
+  Resolves: bz#2061406
+
 * Tue Jan 11 2022 Jan Grulich <jgrulich@redhat.com> - 5.15.2-4
 - Rebuild (LLVM-13)
   Resolves: bz#2001153
