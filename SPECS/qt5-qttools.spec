@@ -5,7 +5,7 @@
 Summary: Qt5 - QtTool components
 Name:    qt5-qttools
 Version: 5.15.3
-Release: 2%{?dist}
+Release: 4%{?dist}
 
 License: LGPLv3 or LGPLv2
 Url:     http://www.qt.io
@@ -97,6 +97,9 @@ Conflicts: qt5-tools < 5.4.0-0.2
 %package libs-designercomponents
 Summary: Qt5 Designer Components runtime library
 Requires: %{name}-common = %{version}-%{release}
+Requires: %{name}-libs-designer%{?_isa} = %{version}-%{release}
+Requires: %{name}-libs-designercomponents%{?_isa} = %{version}-%{release}
+Requires: %{name}-libs-help%{?_isa} = %{version}-%{release}
 # when split happened
 Conflicts: qt5-tools < 5.4.0-0.2
 %description libs-designercomponents
@@ -113,6 +116,7 @@ Conflicts: qt5-tools < 5.4.0-0.2
 %package -n qt5-assistant
 Summary: Documentation browser for Qt5
 Requires: %{name}-common = %{version}-%{release}
+Requires: %{name}-libs-help%{?_isa} = %{version}-%{release}
 %description -n qt5-assistant
 %{summary}.
 
@@ -155,13 +159,15 @@ Obsoletes: qt5-qhelpgenerator < 5.8.0
 Provides: qt5-qtattributionsscanner = %{version}
 Obsoletes: qt5-qtattributionsscanner < 5.8.0
 Requires: qt5-qtattributionsscanner = %{version}
-
+Requires: %{name}-libs-help%{?_isa} = %{version}-%{release}
 %description -n qt5-doctools
 %{summary}.
 
 %package examples
 Summary: Programming examples for %{name}
 Requires: %{name}-common = %{version}-%{release}
+Requires: %{name}-libs-designer%{?_isa} = %{version}-%{release}
+Requires: %{name}-libs-help%{?_isa} = %{version}-%{release}
 %description examples
 %{summary}.
 
@@ -169,7 +175,7 @@ Requires: %{name}-common = %{version}-%{release}
 %package tests
 Summary: Unit tests for %{name}
 Requires: %{name}%{?_isa} = %{version}-%{release}
-
+Requires: %{name}-libs-help%{?_isa} = %{version}-%{release}
 %description tests
 %{summary}.
 %endif
@@ -505,6 +511,14 @@ fi
 %endif
 
 %changelog
+* Tue Nov 22 2022 Jan Grulich <jgrulich@redhat.com> - 5.15.3-4
+- Add versioned dependencies between subpackages
+  Resolves: bz#2144798
+
+* Mon Oct 24 2022 Jan Grulich <jgrulich@redhat.com> - 5.15.3-3
+- Rebuild (LLVM-15)
+  Resolves: bz#2119038
+
 * Mon Jun 20 2022 Jan Grulich <jgrulich@redhat.com> - 5.15.3-2
 - Rebuild (LLVM-14)
   Resolves: bz#2064527
